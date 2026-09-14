@@ -1,0 +1,66 @@
+# See man/VegsoupForest.Rd for the public interface.
+setClass("VegsoupForest", slots = c(
+  model = "ANY", reference = "VegsoupPartition", predictions = "factor",
+  probabilities = "matrix", importance = "data.frame", call = "call",
+  representation = "character", predictors = "matrix", ranger.args = "list"
+))
+
+VegsoupForest <- function(x, representation = c("numeric", "presence.absence"),
+                         num.trees = 500, mtry = NULL, min.node.size = 1,
+                         importance = "permutation", seed = NULL, ...) {
+  if (!methods::is(x, "VegsoupPartition"))
+    stop("x must be a VegsoupPartition", call. = FALSE)
+  representation <- match.arg(representation)
+  .check_seed(seed)
+  predictors <- .species_matrix(x, representation)
+  response <- factor(vegsoup::partitioning(x))
+  if (length(response) != nrow(predictors) || anyNA(response))
+    stop("The reference must provide one non-missing class per plot", call. = FALSE)
+  if (!is.null(names(response))) {
+    if (anyDuplicated(names(response)) || !setequal(names(response), rownames(predictors)))
+      stop("Reference class names must match the plot IDs", call. = FALSE)
+    response <- response[match(rownames(predictors), names(response))]
+  }
+  if (nlevels(response) < 2L)
+    stop("The reference must contain at least two classes", call. = FALSE)
+  if (representation == "numeric") {
+    transformations <- vegsoup::decostand(x)
+    if (any(!transformations %in% c("total", "normalize", "hellinger", "pa", "rank", "rrank")))
+      warning("The numeric representation uses a potentially data-dependent ",
+              "transformation. OOB/CV evaluate the fixed transformed matrix; ",
+              "they do not refit preprocessing within training samples.", call. = FALSE)
+  }
+  dots <- list(...)
+  .check_ranger_args(dots)
+  args <- c(list(num.trees = num.trees, mtry = mtry, min.node.size = min.node.size,
+                 importance = importance, seed = seed, probability = TRUE,
+                 write.forest = TRUE, oob.error = TRUE), dots)
+  model <- .with_seed(seed, .fit_forest(predictors, response, args))
+  probabilities <- .probability_matrix(model$predictions, levels(response), rownames(predictors))
+  predicted <- .classes(probabilities)
+  if (anyNA(predicted))
+    warning("Some plots have no OOB prediction; increase num.trees or adjust sampling. ",
+            "validate() requires complete predictions by default.", call. = FALSE)
+  values <- model$variable.importance
+  imp <- data.frame(species = character(), importance = numeric())
+  if (length(values)) {
+    imp <- data.frame(
+      species = colnames(predictors)[match(names(values), .feature_ids(predictors))],
+      importance = unname(values), stringsAsFactors = FALSE)
+    imp <- imp[order(imp$importance, decreasing = TRUE), , drop = FALSE]
+    rownames(imp) <- NULL
+  }
+  new("VegsoupForest", model = model, reference = x, predictions = predicted,
+      probabilities = probabilities, importance = imp, call = match.call(),
+      representation = representation, predictors = predictors, ranger.args = args)
+}
+
+setMethod("show", "VegsoupForest", function(object) {
+  cat("VegsoupForest\n")
+  cat("  plots:", nrow(object@predictors), "\n")
+  cat("  classes:", nlevels(object@predictions), "\n")
+  cat("  predictors:", ncol(object@predictors), "\n")
+  cat("  representation:", object@representation, "\n")
+  cat("  trees:", object@model$num.trees, "\n")
+  cat("  stored predictions: out-of-bag (OOB)\n")
+})
