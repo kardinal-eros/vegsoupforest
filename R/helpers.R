@@ -1,6 +1,7 @@
 .check_object <- function(object) {
   if (!methods::is(object, "VegsoupForest"))
     stop("object must be a VegsoupForest", call. = FALSE)
+  methods::validObject(object)
 }
 
 .no_dots <- function(...) {

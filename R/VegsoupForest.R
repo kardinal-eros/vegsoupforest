@@ -1,9 +1,18 @@
 # See man/VegsoupForest.Rd for the public interface.
-setClass("VegsoupForest", slots = c(
-  model = "ANY", reference = "VegsoupPartition", predictions = "factor",
-  probabilities = "matrix", importance = "data.frame", call = "call",
-  representation = "character", predictors = "matrix", ranger.args = "list"
-))
+setClass("VegsoupForest", contains = "Vegsoup",
+  slots = c(
+    model = "ANY", reference = "VegsoupPartition", predictions = "factor",
+    probabilities = "matrix", importance = "data.frame", call = "call",
+    representation = "character", predictors = "matrix", ranger.args = "list"
+  ),
+  validity = function(object) {
+    if (!base::identical(methods::as(object, "Vegsoup"),
+                         methods::as(object@reference, "Vegsoup")))
+      return(paste("Inherited Vegsoup data differ from the fitted reference.",
+                   "Modify a separate Vegsoup or VegsoupPartition and refit the forest."))
+    TRUE
+  }
+)
 
 VegsoupForest <- function(x, representation = c("numeric", "presence.absence"),
                          num.trees = 500, mtry = NULL, min.node.size = 1,
@@ -50,12 +59,14 @@ VegsoupForest <- function(x, representation = c("numeric", "presence.absence"),
     imp <- imp[order(imp$importance, decreasing = TRUE), , drop = FALSE]
     rownames(imp) <- NULL
   }
-  new("VegsoupForest", model = model, reference = x, predictions = predicted,
+  new("VegsoupForest", methods::as(x, "Vegsoup"),
+      model = model, reference = x, predictions = predicted,
       probabilities = probabilities, importance = imp, call = match.call(),
       representation = representation, predictors = predictors, ranger.args = args)
 }
 
 setMethod("show", "VegsoupForest", function(object) {
+  .check_object(object)
   cat("VegsoupForest\n")
   cat("  plots:", nrow(object@predictors), "\n")
   cat("  classes:", nlevels(object@predictions), "\n")

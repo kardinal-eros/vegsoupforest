@@ -1,3 +1,14 @@
+setMethod("[", signature(x = "VegsoupForest", i = "ANY", j = "ANY", drop = "ANY"),
+  function(x, i, j, ..., drop = TRUE) {
+    # A changed data set cannot retain the full training set's fitted results.
+    data <- methods::as(x, "Vegsoup")
+    if (missing(i) && missing(j)) return(data[, , ...])
+    if (missing(i)) return(data[, j, ...])
+    if (missing(j)) return(data[i, , ...])
+    data[i, j, ...]
+  }
+)
+
 predict.VegsoupForest <- function(object, newdata = NULL,
                                  type = c("class", "probability"),
                                  missing.species = c("error", "zero"), ...) {

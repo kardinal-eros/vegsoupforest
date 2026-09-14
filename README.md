@@ -10,7 +10,7 @@ Requires `vegsoup >= 0.2.11` and `ranger >= 0.18.0`.
 
 ```sh
 R CMD build --no-build-vignettes /Users/roli/Documents/vegsoupforest
-R CMD INSTALL -l /Users/roli/Library/R/arm64/4.5/library vegsoupForest_0.1.0.tar.gz
+R CMD INSTALL -l /Users/roli/Library/R/arm64/4.5/library vegsoupForest_0.1.1.tar.gz
 ```
 
 ## Basic workflow
@@ -35,6 +35,41 @@ validate(forest)                # OOB confusion and performance metrics
 validate(forest, method = "cv", folds = 3, seed = 42)
 as.partition(forest)           # External VegsoupPartition
 ```
+
+## Vegsoup inheritance
+
+`VegsoupForest` extends the S4 class `Vegsoup`. Its inherited slots contain the
+vegetation data used for training, copied from the reference partition.
+The ordinary `vegsoup` accessors and matrix conversions work directly:
+
+```r
+methods::is(forest, "Vegsoup")  # TRUE
+dim(forest)
+vegsoup::species(forest)
+vegsoup::sites(forest)
+vegsoup::taxonomy(forest)
+as.matrix(forest, typeof = "numeric")
+as.matrix(forest, typeof = "logical")
+vegetation <- methods::as(forest, "Vegsoup")
+```
+
+Matrix conversion follows the inherited cover scale and `decostand` settings.
+For example, `as.matrix(forest)` returns numeric vegetation data even when the
+forest was fitted with `representation = "presence.absence"`.
+
+`forest[i, j]` returns a plain `Vegsoup` containing the selected plots and species,
+including when `drop` is supplied. To fit a new forest to a subset, construct a
+reference partition for that subset first. `reference(forest)` continues to
+return the original `VegsoupPartition`, and `as.partition(forest)` constructs a
+partition from the OOB predictions.
+
+Treat the fitted object's vegetation data as a snapshot. Make edits on
+`methods::as(forest, "Vegsoup")` or `reference(forest)` and fit a new model.
+Forest accessors check that inherited data still match the fitted reference;
+they reject objects whose inherited data were changed by a replacement method.
+
+After updating from the earlier class definition, restart R and recreate saved
+forest objects using `VegsoupForest()` so that all inherited slots are populated.
 
 ## Validation
 
@@ -104,5 +139,5 @@ additional test dependencies. Run it through `R CMD check` on the built package.
 
 ```sh
 R CMD build .
-R CMD check --no-manual vegsoupForest_0.1.0.tar.gz
+R CMD check --no-manual vegsoupForest_0.1.1.tar.gz
 ```

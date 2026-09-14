@@ -1,7 +1,7 @@
 Package: vegsoupForest
 Type: Package
 Title: Random Forest Extensions for Vegsoup Objects (Phytosociological Data)
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(person("Roland", "Kaiser", role = c("aut", "cre"),
 					 email = "kardinal.eros@gmail.com"))
 Description: Random forest classification and validation tools for phytosociological
