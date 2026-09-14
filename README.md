@@ -1,31 +1,107 @@
 # VegsoupForest
 
 Random forest extensions for [vegsoup](https://r-forge.r-project.org/projects/vegsoup/).
+The R package name is `vegsoupforest`; its model class and constructor are
+`VegsoupForest`.
 
-`VegsoupForest` treats a `VegsoupPartition` as the reference phytosociological
-classification and uses species composition to test how predictably separable
-the resulting classes are.
+## Install locally
+
+Requires `vegsoup >= 0.2.11` and `ranger >= 0.18.0`.
+
+```sh
+R CMD INSTALL .
+```
 
 ## Basic workflow
 
 ```r
-library(vegsoup)
-library(VegsoupForest)
+library(vegsoupforest)
 
+data(barmstein, package = "vegsoup")
+# Small demonstration only; replace this grouping with your reference classes.
+vp <- vegsoup::VegsoupPartition(
+  barmstein, method = "external", clustering = c(1, 1, 1, 2, 2, 2)
+)
 forest <- VegsoupForest(
-  vp,
-  representation = "presence.absence",
-  num.trees = 1000,
-  importance = "permutation",
-  seed = 42
+  vp, representation = "presence.absence", num.trees = 1000,
+  importance = "permutation", seed = 42
 )
 
 importance(forest)
-validate(forest)
-probability(forest)
-as.partition(forest)
+predict(forest)                 # Out-of-bag classes
+probability(forest)             # Out-of-bag class probabilities
+validate(forest)                # OOB confusion and performance metrics
+validate(forest, method = "cv", folds = 3, seed = 42)
+as.partition(forest)           # External VegsoupPartition
 ```
 
-`stable()` and `VegsoupForest` answer different questions: stability asks how
-reproducible the partition is under resampling, while the forest asks how well
-the resulting classes can be predicted from species composition.
+## Validation
+
+Stored predictions now use `ranger`'s **out-of-bag (OOB)** results. A plot's
+prediction uses trees for which that plot was excluded from training.
+`validate(forest, method = "cv")` instead refits a forest for each held-out fold.
+See the [ranger documentation](https://imbs-hl.github.io/ranger/reference/ranger.html)
+for backend details.
+
+Results include a confusion matrix, accuracy, mean class recall (balanced
+accuracy), Cohen's kappa, a multiclass Brier score and class-wise recall/precision.
+All reference classes remain in the table, even when never predicted. Missing
+OOB predictions cause an error by default; `missing.action = "omit"` explicitly
+excludes them and reports the omissions. More trees may resolve incomplete OOB
+coverage. The Brier score here sums squared errors over all classes before
+averaging over plots (range 0–2).
+
+Automatic CV is stratified and requires at least `folds` plots in each class.
+For predefined or spatial blocks, supply one fold label per plot:
+
+```r
+# block_id: your vector of fold labels, optionally named with plot IDs
+cv <- validate(forest, method = "cv", foldid = block_id, seed = 42)
+cv$per.fold
+cv$predictions
+```
+
+Every training split must contain all reference classes. Explicit seeds make
+folds and forests reproducible without changing the caller's R random state.
+
+**Interpretation:** the forest tests how well species composition reproduces a
+fixed classification. If that classification was obtained by clustering all
+plots, OOB/CV do not independently validate the clustering itself. `stable()`
+addresses partition stability under resampling, a different question.
+
+Validation uses the fixed matrix returned by `vegsoup`. Data-dependent
+transformations such as Wisconsin standardization are not refitted inside
+folds; the constructor warns about them. For full-pipeline performance, fit
+preprocessing, feature selection and classification using training data only.
+Random CV also does not remove spatial dependence; define suitable blocks.
+
+## New plots
+
+```r
+predict(forest, newdata = new_plots)
+probability(forest, newdata = new_plots)
+# Equivalent probability interface:
+predict(forest, newdata = new_plots, type = "probability")
+```
+
+New data may be a `Vegsoup`, numeric/logical matrix or data frame. Columns match
+original species/layer names exactly; column order may differ. Extra species
+are ignored. Missing training species cause an error. Use
+`missing.species = "zero"` only when missing columns mean confirmed absences.
+Numeric matrices must use the training cover scale and transformations;
+presence/absence matrices are converted with `value > 0`.
+
+Supplying the training data as `newdata` gives fitted predictions from all trees;
+these are not validation results. `as.partition()` converts stored OOB classes
+through `clustering`; `vegsoup` renumbers represented groups consecutively.
+Keep the prediction factor when original reference labels matter.
+
+## Development checks
+
+The regression suite uses base R, with real `vegsoup` example objects and no
+additional test dependencies. Run it through `R CMD check` on the built package.
+
+```sh
+R CMD build .
+R CMD check --no-manual vegsoupforest_0.1.1.tar.gz
+```
