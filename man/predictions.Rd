@@ -55,7 +55,9 @@ reference class labels matter. Missing OOB classes prevent conversion.
 \value{\code{predict} returns a factor or probability matrix; \code{predictions}
 returns an OOB factor; \code{probability} returns a matrix. \code{importance}
 returns a data frame with \code{species} and \code{importance}, sorted decreasingly
-(empty when importance is disabled). \code{forest.model} returns the backend
+(empty when importance is disabled). Undefined backend importance values remain
+missing and sort last; these can occur with very small training samples.
+\code{forest.model} returns the backend
 model, \code{reference} the original partition and \code{as.partition} a new
 \code{VegsoupPartition}. \code{diagnostic} returns a list containing the reference,
 stored OOB results, importance and the requested validation result.}

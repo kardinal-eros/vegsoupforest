@@ -1,7 +1,7 @@
 # VegsoupForest
 
 Random forest extensions for [vegsoup](https://r-forge.r-project.org/projects/vegsoup/).
-The R package name is `vegsoupforest`; its model class and constructor are
+The R package name is `vegsoupForest`; its model class and constructor are
 `VegsoupForest`.
 
 ## Install locally
@@ -9,13 +9,14 @@ The R package name is `vegsoupforest`; its model class and constructor are
 Requires `vegsoup >= 0.2.11` and `ranger >= 0.18.0`.
 
 ```sh
-R CMD INSTALL .
+R CMD build --no-build-vignettes /Users/roli/Documents/vegsoupforest
+R CMD INSTALL -l /Users/roli/Library/R/arm64/4.5/library vegsoupForest_0.1.0.tar.gz
 ```
 
 ## Basic workflow
 
 ```r
-library(vegsoupforest)
+library(vegsoupForest)
 
 data(barmstein, package = "vegsoup")
 # Small demonstration only; replace this grouping with your reference classes.
@@ -103,5 +104,5 @@ additional test dependencies. Run it through `R CMD check` on the built package.
 
 ```sh
 R CMD build .
-R CMD check --no-manual vegsoupforest_0.1.1.tar.gz
+R CMD check --no-manual vegsoupForest_0.1.0.tar.gz
 ```

@@ -1,4 +1,4 @@
-# vegsoupforest 0.1.1
+# vegsoupForest 0.1.0
 
 - Use stored OOB predictions for validation, replacing training-set predictions.
 - Add stratified CV, predefined folds, reproducible seeds and class-wise metrics.
