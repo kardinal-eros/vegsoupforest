@@ -20,11 +20,11 @@ library(vegsoupForest)
 
 data(barmstein, package = "vegsoup")
 # Small demonstration only; replace this grouping with your reference classes.
-vp <- vegsoup::VegsoupPartition(
+x <- vegsoup::VegsoupPartition(
   barmstein, method = "external", clustering = c(1, 1, 1, 2, 2, 2)
 )
 forest <- VegsoupForest(
-  vp, representation = "presence.absence", num.trees = 1000,
+  x, representation = "presence.absence", num.trees = 1000,
   importance = "permutation", seed = 42
 )
 
@@ -50,18 +50,18 @@ vegsoup::sites(forest)
 vegsoup::taxonomy(forest)
 as.matrix(forest, typeof = "numeric")
 as.matrix(forest, typeof = "logical")
-vegetation <- methods::as(forest, "Vegsoup")
+x <- methods::as(forest, "Vegsoup")
 ```
 
 Matrix conversion follows the inherited cover scale and `decostand` settings.
 For example, `as.matrix(forest)` returns numeric vegetation data even when the
 forest was fitted with `representation = "presence.absence"`.
 
-`forest[i, j]` returns a plain `Vegsoup` containing the selected plots and species,
-including when `drop` is supplied. To fit a new forest to a subset, construct a
-reference partition for that subset first. `reference(forest)` continues to
-return the original `VegsoupPartition`, and `as.partition(forest)` constructs a
-partition from the OOB predictions.
+`forest[i, j]` returns a plain `Vegsoup` object containing the selected plots
+and species, including when `drop` is supplied. To fit a new forest to a subset,
+construct a reference partition for that subset first. `reference(forest)`
+continues to return the original `VegsoupPartition`, and `as.partition(forest)`
+constructs a partition from the OOB predictions.
 
 Treat the fitted object's vegetation data as a snapshot. Make edits on
 `methods::as(forest, "Vegsoup")` or `reference(forest)` and fit a new model.
@@ -73,7 +73,7 @@ forest objects using `VegsoupForest()` so that all inherited slots are populated
 
 ## Validation
 
-Stored predictions now use `ranger`'s **out-of-bag (OOB)** results. A plot's
+Stored predictions use `ranger`'s **out-of-bag (OOB)** results. A plot's
 prediction uses trees for which that plot was excluded from training.
 `validate(forest, method = "cv")` instead refits a forest for each held-out fold.
 See the [ranger documentation](https://imbs-hl.github.io/ranger/reference/ranger.html)
@@ -91,8 +91,8 @@ Automatic CV is stratified and requires at least `folds` plots in each class.
 For predefined or spatial blocks, supply one fold label per plot:
 
 ```r
-# block_id: your vector of fold labels, optionally named with plot IDs
-cv <- validate(forest, method = "cv", foldid = block_id, seed = 42)
+# block.id: your vector of fold labels, optionally named with plot IDs
+cv <- validate(forest, method = "cv", foldid = block.id, seed = 42)
 cv$per.fold
 cv$predictions
 ```
