@@ -3,6 +3,7 @@
 \alias{VegsoupForest-class}
 \alias{show,VegsoupForest-method}
 \alias{[,VegsoupForest,ANY,ANY,ANY-method}
+\alias{[,VegsoupForest,ANY,ANY,missing-method}
 \title{Random Forest Analysis of a Vegetation Partition}
 \description{Fits a probability forest to species composition and a fixed
 reference classification represented by a \code{VegsoupPartition}. Stored

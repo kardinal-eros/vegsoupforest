@@ -1,16 +1,16 @@
 # VegsoupForest
 
-Random forest extensions for [vegsoup](https://r-forge.r-project.org/projects/vegsoup/).
+Random forest extensions for [vegsoup](https://github.com/kardinal-eros/vegsoup).
 The R package name is `vegsoupForest`; its model class and constructor are
 `VegsoupForest`.
 
 ## Install locally
 
-Requires `vegsoup >= 0.2.11` and `ranger >= 0.18.0`.
+Requires `vegsoup >= 0.3-7` and `ranger >= 0.18.0`.
 
 ```sh
 R CMD build --no-build-vignettes /Users/roli/Documents/vegsoupforest
-R CMD INSTALL -l /Users/roli/Library/R/arm64/4.5/library vegsoupForest_0.1.1.tar.gz
+R CMD INSTALL -l /Users/roli/Library/R/arm64/4.5/library vegsoupForest_0.1.2.tar.gz
 ```
 
 ## Basic workflow
@@ -70,6 +70,8 @@ they reject objects whose inherited data were changed by a replacement method.
 
 After updating from the earlier class definition, restart R and recreate saved
 forest objects using `VegsoupForest()` so that all inherited slots are populated.
+The same applies to forests saved with `vegsoup` before version 0.3-0:
+`updateVegsoup()` converts vegetation data and partitions, but not a fitted forest.
 
 ## Validation
 
@@ -139,5 +141,5 @@ additional test dependencies. Run it through `R CMD check` on the built package.
 
 ```sh
 R CMD build .
-R CMD check --no-manual vegsoupForest_0.1.1.tar.gz
+R CMD check --no-manual vegsoupForest_0.1.2.tar.gz
 ```
