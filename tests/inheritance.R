@@ -37,7 +37,7 @@ for (typeof in c("numeric", "logical", "character")) {
 }
 stopifnot(
   identical(methods::as(forest, "matrix"), as.matrix(partition)),
-  identical(as.dist(forest), as.dist(partition)),
+  identical(vegsoup::as.dist(forest), vegsoup::as.dist(partition)),
   identical(probability(forest, forest), probability(forest, partition)),
   identical(predict(forest, forest), predict(forest, partition))
 )

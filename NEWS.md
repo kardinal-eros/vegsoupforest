@@ -1,3 +1,12 @@
+# vegsoupForest 0.1.2
+
+- Require `vegsoup` 0.3-7 or later. Forests saved with `vegsoup` before
+  version 0.3-0 must be fitted again.
+- Return plain `Vegsoup` data from `forest[i, j]` without argument `drop`. The
+  method inherited from `Vegsoup` was used instead and returned an invalid forest.
+- Use variable `association.abbr` of the revised `windsfeld` data in the tests,
+  and treat plots labelled "unc smp" as unclassified.
+
 # vegsoupForest 0.1.1
 
 - Extend `Vegsoup` and initialize inherited vegetation data from the reference

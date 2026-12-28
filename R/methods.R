@@ -1,13 +1,18 @@
+.subset_forest <- function(x, i, j, ..., drop = TRUE) {
+  # A changed data set cannot retain the full training set's fitted results.
+  data <- methods::as(x, "Vegsoup")
+  if (missing(i) && missing(j)) return(data[, , ...])
+  if (missing(i)) return(data[, j, ...])
+  if (missing(j)) return(data[i, , ...])
+  data[i, j, ...]
+}
+
 setMethod("[", signature(x = "VegsoupForest", i = "ANY", j = "ANY", drop = "ANY"),
-  function(x, i, j, ..., drop = TRUE) {
-    # A changed data set cannot retain the full training set's fitted results.
-    data <- methods::as(x, "Vegsoup")
-    if (missing(i) && missing(j)) return(data[, , ...])
-    if (missing(i)) return(data[, j, ...])
-    if (missing(j)) return(data[i, , ...])
-    data[i, j, ...]
-  }
-)
+          .subset_forest)
+# vegsoup defines its method for drop = "missing". Without a method for the same
+# signature, x[i, j] dispatches to the inherited one and keeps the forest class.
+setMethod("[", signature(x = "VegsoupForest", i = "ANY", j = "ANY", drop = "missing"),
+          .subset_forest)
 
 predict.VegsoupForest <- function(object, newdata = NULL,
                                  type = c("class", "probability"),

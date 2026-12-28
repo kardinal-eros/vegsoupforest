@@ -4,16 +4,17 @@ library(vegsoupForest)
 # Integration test using the recorded syntaxa, rather than artificial classes.
 # Run with source("tests/windsfeld.R") or Rscript tests/windsfeld.R.
 data(windsfeld, package = "vegsoup")
-has.reference <- !is.na(windsfeld$syntaxon.abbr)
+# Label "unc smp" marks plots that are not assigned to a syntaxon.
+has.reference <- windsfeld$association.abbr != "unc smp"
 x <- windsfeld[has.reference, ]
-p <- VegsoupPartition(x, clustering = "syntaxon.abbr")
+p <- VegsoupPartition(x, clustering = "association.abbr")
 
 response <- factor(partitioning(p))
 plot.ids <- rownames(p)
 class.sizes <- table(response)
 class.key <- unique(data.frame(
   class = as.character(response),
-  syntaxon = as.character(x$syntaxon.abbr),
+  syntaxon = as.character(x$association.abbr),
   stringsAsFactors = FALSE
 ))
 class.key <- class.key[match(levels(response), class.key$class), ]
@@ -22,7 +23,7 @@ rownames(class.key) <- NULL
 
 stopifnot(
   nrow(x) == sum(has.reference),
-  !anyNA(x$syntaxon.abbr),
+  !anyNA(x$association.abbr),
   !anyNA(response),
   nrow(class.key) == getK(p),
   !anyDuplicated(class.key$class),
@@ -43,7 +44,7 @@ stopifnot(
   methods::is(forest, "Vegsoup"),
   identical(dim(forest), dim(p)),
   identical(vegsoup::sites(forest), vegsoup::sites(p)),
-  identical(forest$syntaxon.abbr, x$syntaxon.abbr),
+  identical(forest$association.abbr, x$association.abbr),
   isTRUE(all.equal(as.matrix(forest), as.matrix(p))),
   identical(reference(forest), p),
   identical(names(oob.classes), plot.ids),
@@ -109,7 +110,7 @@ stopifnot(
 # to the full-data OOB score above. No syntaxa are merged.
 cv.excluded <- class.key[class.key$n < 2L, , drop = FALSE]
 cv.x <- x[!singleton, ]
-cv.p <- VegsoupPartition(cv.x, clustering = "syntaxon.abbr")
+cv.p <- VegsoupPartition(cv.x, clustering = "association.abbr")
 cv.response <- factor(partitioning(cv.p))
 cv.folds <- min(5L, min(table(cv.response)))
 stopifnot(nrow(cv.x) == nrow(x) - sum(singleton), cv.folds >= 2L)
