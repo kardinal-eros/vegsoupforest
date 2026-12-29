@@ -14,3 +14,5 @@ Imports:
     utils,
     ranger (>= 0.18.0),
     vegsoup (>= 0.3-24)
+Remotes:
+    kardinal-eros/vegsoup/pkg
