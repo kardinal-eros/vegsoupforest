@@ -4,9 +4,38 @@ Random forest extensions for [vegsoup](https://github.com/kardinal-eros/vegsoup)
 The R package name is `vegsoupForest`; its model class and constructor are
 `VegsoupForest`.
 
-## Install locally
+## Install from GitHub
 
-Requires `vegsoup >= 0.3-24` and `ranger >= 0.18.0`.
+First install `vegsoup` (0.3-24 or later). Binaries for macOS and Windows are
+provided by [R-universe](https://kardinal-eros.r-universe.dev/vegsoup), they need
+no compiler:
+
+```r
+install.packages("vegsoup", repos = c(
+  "https://kardinal-eros.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+As long as the repository of `vegsoupForest` is private, GitHub asks for a personal
+access token of an account that can read it. Create and store one once, then
+restart R:
+
+```r
+install.packages(c("remotes", "usethis", "gitcreds"))
+usethis::create_github_token()  # opens the browser
+gitcreds::gitcreds_set()        # paste the token
+```
+
+Then install the package. `ranger` (0.18.0 or later) is installed as well if it is
+missing, and `upgrade = "never"` keeps the `vegsoup` that is already installed:
+
+```r
+remotes::install_github("kardinal-eros/vegsoupforest", upgrade = "never")
+```
+
+Without this argument `vegsoup` may be built from its GitHub sources, which needs
+a Fortran compiler.
+
+## Install from local sources
 
 ```sh
 R CMD build --no-build-vignettes /Users/roli/Documents/vegsoupforest
