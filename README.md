@@ -16,15 +16,14 @@ install.packages("vegsoup", repos = c(
 ```
 
 Then install the package. `ranger` (0.18.0 or later) is installed as well if it is
-missing, and `upgrade = "never"` keeps the `vegsoup` that is already installed:
+missing, and `upgrade = "never"` keeps the `vegsoup` that is already installed.
+Without this argument `vegsoup` may be built from its GitHub sources, which needs
+a Fortran compiler.:
 
 ```r
 install.packages("remotes")
 remotes::install_github("kardinal-eros/vegsoupforest", upgrade = "never")
 ```
-
-Without this argument `vegsoup` may be built from its GitHub sources, which needs
-a Fortran compiler.
 
 ## Install from local sources
 
