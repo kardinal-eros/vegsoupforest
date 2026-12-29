@@ -1,3 +1,17 @@
+# vegsoupForest 0.1.3
+
+- Use the names of partitions as class labels, e.g. names of syntaxa, in
+  predictions, probabilities and validation results. Partitions without names
+  keep their numbers. Requires `vegsoup` 0.3-24 or later.
+- `as.partition()` keeps the class labels as names of partitions. The result can be
+  compared with `vegsoup::confusion(reference(forest), as.partition(forest))` and
+  `accuracy()`, also if some classes are never predicted.
+- Treat training species that are not listed in a new `Vegsoup` object as absent.
+  Matrices and data frames still need all training species by default.
+- Apply `decostand` of the training data to new `Vegsoup` objects, and warn if cover
+  scales differ or if the transformation depends on the whole data set.
+- Give no prediction for new plots without any training species.
+
 # vegsoupForest 0.1.2
 
 - Require `vegsoup` 0.3-7 or later. Forests saved with `vegsoup` before

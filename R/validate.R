@@ -6,7 +6,7 @@ validate <- function(object, method = c("oob", "cv"), folds = 5,
   method <- match.arg(method)
   missing.action <- match.arg(missing.action)
   .check_seed(seed)
-  response <- factor(vegsoup::partitioning(object@reference), levels = levels(object@predictions))
+  response <- .reference_classes(object@reference)
   if (!is.null(names(response)))
     response <- response[match(rownames(object@predictors), names(response))]
   if (method == "oob") {

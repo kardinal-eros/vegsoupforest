@@ -22,7 +22,7 @@ VegsoupForest <- function(x, representation = c("numeric", "presence.absence"),
   representation <- match.arg(representation)
   .check_seed(seed)
   predictors <- .species_matrix(x, representation)
-  response <- factor(vegsoup::partitioning(x))
+  response <- .reference_classes(x)
   if (length(response) != nrow(predictors) || anyNA(response))
     stop("The reference must provide one non-missing class per plot", call. = FALSE)
   if (!is.null(names(response))) {
@@ -34,7 +34,7 @@ VegsoupForest <- function(x, representation = c("numeric", "presence.absence"),
     stop("The reference must contain at least two classes", call. = FALSE)
   if (representation == "numeric") {
     transformations <- vegsoup::decostand(x)
-    if (any(!transformations %in% c("total", "normalize", "hellinger", "pa", "rank", "rrank")))
+    if (.data_dependent(transformations))
       warning("The numeric representation uses a potentially data-dependent ",
               "transformation. OOB/CV evaluate the fixed transformed matrix; ",
               "they do not refit preprocessing within training samples.", call. = FALSE)

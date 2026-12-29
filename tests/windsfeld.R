@@ -9,7 +9,9 @@ has.reference <- windsfeld$association.abbr != "unc smp"
 x <- windsfeld[has.reference, ]
 p <- VegsoupPartition(x, clustering = "association.abbr")
 
-response <- factor(partitioning(p))
+# Partitions are named after the syntaxa, these are the class labels.
+classes <- function(p) factor(partitionNames(p)[partitioning(p)], levels = partitionNames(p))
+response <- classes(p)
 plot.ids <- rownames(p)
 class.sizes <- table(response)
 class.key <- unique(data.frame(
@@ -28,6 +30,7 @@ stopifnot(
   nrow(class.key) == getK(p),
   !anyDuplicated(class.key$class),
   !anyDuplicated(class.key$syntaxon),
+  identical(class.key$class, class.key$syntaxon),
   sum(class.key$n) == nrow(p)
 )
 
@@ -111,7 +114,7 @@ stopifnot(
 cv.excluded <- class.key[class.key$n < 2L, , drop = FALSE]
 cv.x <- x[!singleton, ]
 cv.p <- VegsoupPartition(cv.x, clustering = "association.abbr")
-cv.response <- factor(partitioning(cv.p))
+cv.response <- classes(cv.p)
 cv.folds <- min(5L, min(table(cv.response)))
 stopifnot(nrow(cv.x) == nrow(x) - sum(singleton), cv.folds >= 2L)
 cv.forest <- VegsoupForest(
@@ -138,6 +141,7 @@ stopifnot(
 # with zeros is justified here. Compare against the original complete matrix.
 unclassified <- windsfeld[!has.reference, ]
 new.probability <- probability(forest, unclassified, missing.species = "zero")
+stopifnot(identical(new.probability, probability(forest, unclassified)))
 complete.matrix <- as.matrix(windsfeld, typeof = "numeric")
 expected.probability <- probability(
   forest, complete.matrix[!has.reference, colnames(as.matrix(p)), drop = FALSE]
