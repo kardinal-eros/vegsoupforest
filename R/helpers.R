@@ -55,6 +55,45 @@
   x
 }
 
+# Reference classes in the order of partition numbers, labelled with the names of
+# partitions. Partitions without names use their numbers.
+.reference_classes <- function(x) {
+  part <- vegsoup::partitioning(x)
+  out <- factor(part, levels = sort(unique(part)), labels = vegsoup::partitionNames(x))
+  names(out) <- names(part)
+  out
+}
+
+# Transformations other than these use more than a single plot.
+.data_dependent <- function(transformations) {
+  any(!transformations %in% c("total", "normalize", "hellinger", "pa", "cap", "rank", "rrank"))
+}
+
+# Prepare new plots given as Vegsoup in the same way as the training data.
+.new_vegsoup <- function(object, newdata) {
+  newdata <- methods::as(newdata, "Vegsoup")
+  if (object@representation != "numeric") return(newdata)
+  training <- methods::as(object, "Vegsoup")
+  transformations <- vegsoup::decostand(training)
+  if (vegsoup::coverscale(training)@name != vegsoup::coverscale(newdata)@name &&
+      !any(transformations == "pa"))
+    warning("Cover scales of newdata (", vegsoup::coverscale(newdata)@name,
+            ") and training data (", vegsoup::coverscale(training)@name,
+            ") are not the same", call. = FALSE)
+  if (!identical(transformations, vegsoup::decostand(newdata))) {
+    message("Use decostand of the training data for newdata: ",
+            if (is.null(transformations)) "none" else paste(transformations, collapse = ", "))
+    vegsoup::decostand(newdata) <- transformations
+  }
+  if (.data_dependent(transformations))
+    warning("decostand of the training data depends on the whole data set; ",
+            "results change with the plots in newdata", call. = FALSE)
+  # Cumulative abundance profiles must cover all layers of the training data.
+  if (any(transformations == "cap"))
+    newdata@layers <- union(vegsoup::layers(training), vegsoup::layers(newdata))
+  newdata
+}
+
 .feature_ids <- function(x) paste0("species", seq_len(ncol(x)))
 
 .ranger_data <- function(x) {

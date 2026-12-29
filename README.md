@@ -6,11 +6,11 @@ The R package name is `vegsoupForest`; its model class and constructor are
 
 ## Install locally
 
-Requires `vegsoup >= 0.3-7` and `ranger >= 0.18.0`.
+Requires `vegsoup >= 0.3-24` and `ranger >= 0.18.0`.
 
 ```sh
 R CMD build --no-build-vignettes /Users/roli/Documents/vegsoupforest
-R CMD INSTALL -l /Users/roli/Library/R/arm64/4.5/library vegsoupForest_0.1.2.tar.gz
+R CMD INSTALL -l /Users/roli/Library/R/arm64/4.5/library vegsoupForest_0.1.3.tar.gz
 ```
 
 ## Basic workflow
@@ -34,7 +34,12 @@ probability(forest)             # Out-of-bag class probabilities
 validate(forest)                # OOB confusion and performance metrics
 validate(forest, method = "cv", folds = 3, seed = 42)
 as.partition(forest)           # External VegsoupPartition
+vegsoup::confusion(x, as.partition(forest))
 ```
+
+Classes are labelled with the names of partitions. `VegsoupPartition()` takes them
+from the sites data, for example names of syntaxa with
+`clustering = "association.abbr"`. See `vegsoup::partitionNames()`.
 
 ## Vegsoup inheritance
 
@@ -124,15 +129,20 @@ predict(forest, newdata = new_plots, type = "probability")
 
 New data may be a `Vegsoup`, numeric/logical matrix or data frame. Columns match
 original species/layer names exactly; column order may differ. Extra species
-are ignored. Missing training species cause an error. Use
+are ignored. A `Vegsoup` lists occurrences, so training species that are missing
+there are absent. In a matrix or data frame they cause an error. Use
 `missing.species = "zero"` only when missing columns mean confirmed absences.
-Numeric matrices must use the training cover scale and transformations;
+
+The `decostand` setting of the training data applies to a new `Vegsoup`, and
+differing cover scales give a warning. Plots without any training species get no
+prediction. Numeric matrices must use the training cover scale and transformations;
 presence/absence matrices are converted with `value > 0`.
 
 Supplying the training data as `newdata` gives fitted predictions from all trees;
 these are not validation results. `as.partition()` converts stored OOB classes
-through `clustering`; `vegsoup` renumbers represented groups consecutively.
-Keep the prediction factor when original reference labels matter.
+through `clustering`. `vegsoup` numbers represented groups consecutively, so numbers
+may differ from the reference if a class is never predicted. The class labels are
+kept as names of partitions, and `confusion()` and `accuracy()` of `vegsoup` use them.
 
 ## Development checks
 
@@ -141,5 +151,5 @@ additional test dependencies. Run it through `R CMD check` on the built package.
 
 ```sh
 R CMD build .
-R CMD check --no-manual vegsoupForest_0.1.2.tar.gz
+R CMD check --no-manual vegsoupForest_0.1.3.tar.gz
 ```

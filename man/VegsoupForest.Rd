@@ -53,6 +53,10 @@ of the forest's predictor representation: \code{as.matrix(forest)} returns
 numeric data even for a presence/absence forest. Request \code{typeof = "logical"}
 for the presence/absence matrix.
 
+Class labels are the names of partitions (\code{vegsoup::partitionNames}), for
+example names of syntaxa if the partition was created from a variable of the sites
+data, or else the numbers of partitions. Their order is that of the numbers.
+
 All species values must be finite and column names unique. Original
 species/layer names are preserved in importance output and matched exactly for
 prediction. Internal predictor IDs avoid name collisions and formula parsing.
