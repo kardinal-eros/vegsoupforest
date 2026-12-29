@@ -15,20 +15,11 @@ install.packages("vegsoup", repos = c(
   "https://kardinal-eros.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-As long as the repository of `vegsoupForest` is private, GitHub asks for a personal
-access token of an account that can read it. Create and store one once, then
-restart R:
-
-```r
-install.packages(c("remotes", "usethis", "gitcreds"))
-usethis::create_github_token()  # opens the browser
-gitcreds::gitcreds_set()        # paste the token
-```
-
 Then install the package. `ranger` (0.18.0 or later) is installed as well if it is
 missing, and `upgrade = "never"` keeps the `vegsoup` that is already installed:
 
 ```r
+install.packages("remotes")
 remotes::install_github("kardinal-eros/vegsoupforest", upgrade = "never")
 ```
 
