@@ -25,13 +25,6 @@ install.packages("remotes")
 remotes::install_github("kardinal-eros/vegsoupforest", upgrade = "never")
 ```
 
-## Install from local sources
-
-```sh
-R CMD build --no-build-vignettes /Users/roli/Documents/vegsoupforest
-R CMD INSTALL -l /Users/roli/Library/R/arm64/4.5/library vegsoupForest_0.1.3.tar.gz
-```
-
 ## Basic workflow
 
 ```r
