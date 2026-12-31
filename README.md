@@ -1,6 +1,6 @@
 # VegsoupForest
 
-Random forest extensions for [vegsoup](https://github.com/kardinal-eros/vegsoup).
+Random forests and penalized regression for [vegsoup](https://github.com/kardinal-eros/vegsoup).
 The R package name is `vegsoupForest`; its model class and constructor are
 `VegsoupForest`.
 
@@ -15,8 +15,8 @@ install.packages("vegsoup", repos = c(
   "https://kardinal-eros.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-Then install the package. `ranger` (0.18.0 or later) is installed as well if it is
-missing, and `upgrade = "never"` keeps the `vegsoup` that is already installed.
+Then install the package. `ranger` (0.18.0 or later) and `glmnet` are installed as well
+if they are missing, and `upgrade = "never"` keeps the `vegsoup` that is already installed.
 Without this argument `vegsoup` may be built from its GitHub sources, which needs
 a Fortran compiler.:
 
@@ -52,6 +52,22 @@ vegsoup::confusion(x, as.partition(forest))
 Classes are labelled with the names of partitions. `VegsoupPartition()` takes them
 from the sites data, for example names of syntaxa with
 `clustering = "association.abbr"`. See `vegsoup::partitionNames()`.
+
+## Penalized regression
+
+`method = "glmnet"` fits a multinomial regression with a ridge penalty instead of a
+forest. It can be the better choice for many classes and data from many sources.
+All other functions work in the same way:
+
+```r
+vegsoup::decostand(x) <- "hellinger"
+model <- VegsoupForest(x, method = "glmnet", foldid = block.id)
+validate(model)                 # Held-out blocks
+probability(model, newdata = new_plots)
+```
+
+A cross-validation selects the penalty and provides the stored predictions, there are
+no OOB predictions. See `?VegsoupForest` for `alpha`, `lambda` and class weights.
 
 ## Vegsoup inheritance
 
@@ -116,7 +132,16 @@ cv$per.fold
 cv$predictions
 ```
 
-Every training split must contain all reference classes. Explicit seeds make
+Every training split must contain all reference classes. If blocks are data sets, some
+classes may be known from a single one and cannot be tested. `missing.class = "omit"`
+excludes their plots from the metrics and reports them:
+
+```r
+cv <- validate(forest, method = "cv", foldid = block.id, missing.class = "omit")
+cv$skipped
+```
+
+Explicit seeds make
 folds and forests reproducible without changing the caller's R random state.
 
 **Interpretation:** the forest tests how well species composition reproduces a
@@ -163,5 +188,5 @@ additional test dependencies. Run it through `R CMD check` on the built package.
 
 ```sh
 R CMD build .
-R CMD check --no-manual vegsoupForest_0.1.3.tar.gz
+R CMD check --no-manual vegsoupForest_0.2.0.tar.gz
 ```

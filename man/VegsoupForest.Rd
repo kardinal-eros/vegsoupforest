@@ -4,14 +4,16 @@
 \alias{show,VegsoupForest-method}
 \alias{[,VegsoupForest,ANY,ANY,ANY-method}
 \alias{[,VegsoupForest,ANY,ANY,missing-method}
-\title{Random Forest Analysis of a Vegetation Partition}
-\description{Fits a probability forest to species composition and a fixed
-reference classification represented by a \code{VegsoupPartition}. Stored
-predictions are out-of-bag (OOB) predictions from \pkg{ranger}.}
+\title{Supervised Classification of a Vegetation Partition}
+\description{Fits a probability forest or a penalized multinomial regression to
+species composition and a fixed reference classification represented by a
+\code{VegsoupPartition}. Stored predictions are out-of-bag (OOB) predictions from
+\pkg{ranger}, or cross-validated predictions from \pkg{glmnet}.}
 \usage{
 VegsoupForest(x, representation = c("numeric", "presence.absence"),
              num.trees = 500, mtry = NULL, min.node.size = 1,
-             importance = "permutation", seed = NULL, ...)
+             importance = "permutation", seed = NULL,
+             method = c("ranger", "glmnet"), ...)
 \S4method{show}{VegsoupForest}(object)
 \S4method{[}{VegsoupForest,ANY,ANY,ANY}(x, i, j, ..., drop = TRUE)
 }
@@ -22,12 +24,15 @@ non-missing classes. For subsetting, a \code{VegsoupForest}.}
 \item{drop}{Accepted for subsetting; the result is always a \code{Vegsoup}.}
 \item{representation}{Numeric cover values or presence/absence. Conversion uses
 \code{as.matrix(x, typeof = ...)} from \pkg{vegsoup}.}
-\item{num.trees}{Number of trees.}
+\item{num.trees}{Number of trees. This and the next two arguments apply only to \code{method = "ranger"}.}
 \item{mtry}{Number of predictors considered per split; \code{NULL} uses the backend default.}
 \item{min.node.size}{Minimum node size passed to \pkg{ranger}.}
-\item{importance}{Importance mode, including \code{"permutation"} or \code{"none"}.}
+\item{importance}{Importance mode, including \code{"permutation"} or \code{"none"}.
+For \code{method = "glmnet"} importance is based on coefficients, see details, unless it is \code{"none"}.}
 \item{seed}{\code{NULL} or a positive integer. Explicit seeds preserve the caller's R random-number state.}
-\item{...}{Named \code{ranger} fitting arguments, for example \code{num.threads},
+\item{method}{\code{"ranger"} for a random forest or \code{"glmnet"} for a penalized
+multinomial regression.}
+\item{...}{Arguments for \code{method = "glmnet"} are listed in a section below. Named \code{ranger} fitting arguments, for example \code{num.threads},
 \code{replace}, \code{sample.fraction}, or \code{case.weights}. Structural arguments
 such as \code{probability}, \code{write.forest}, \code{oob.error}, \code{holdout}
 and \code{na.action} are managed internally and cannot be overridden.
@@ -72,11 +77,36 @@ Too few trees or sampling without any excluded observations can leave OOB
 predictions missing. Such rows remain missing and are reported, never replaced
 by fitted predictions. Probability ties select the first reference level.
 }
+\section{Penalized regression}{
+\code{method = "glmnet"} accepts these arguments in \code{...}:
+\describe{
+\item{\code{alpha}}{Mixture of penalties from 0 (ridge, the default) to 1 (lasso).}
+\item{\code{lambda}}{Penalties to choose from, or a single value to be used. By default
+\pkg{glmnet} provides a sequence of \code{nlambda = 20} values.}
+\item{\code{class.weights}}{\code{"balanced"} (default) gives all classes the same total
+weight, \code{"equal"} gives all plots the same weight.}
+\item{\code{standardize}}{Standardize species? The default is \code{FALSE}.}
+\item{\code{folds}, \code{foldid}}{Folds as in \code{\link{validate}}. The default is 5
+folds, or less if a class has fewer plots.}
+}
+The penalty with the lowest multinomial deviance of held-out plots is selected, and
+the stored predictions are those of held-out plots for this penalty. As the same plots
+are used to select it, results are slightly optimistic; the penalty is not
+selected again in \code{validate}. If plots of the same data set or site are similar, use
+\code{foldid} to hold them out together. Classes that are missing in the training data
+of a fold give a warning and do not contribute to the selection of the penalty.
+\pkg{glmnet} cannot use classes with a single plot.
+
+Cover values of different plots should be comparable, for example with
+\code{decostand(x) <- "hellinger"}. Importance is the mean absolute deviation of the
+coefficients of a species from their mean over all classes, multiplied by the standard
+deviation of the species. It is not comparable to the importance of a random forest.
+}
 \value{An S4 \code{VegsoupForest} extending \code{Vegsoup}, with the fitted model, reference partition,
 OOB classes and probabilities, importance table, predictor matrix, fit arguments,
-representation and call. Subsetting returns a \code{Vegsoup}.
+method, representation and call. Subsetting returns a \code{Vegsoup}.
 Use the documented accessors rather than modifying slots.}
-\seealso{\code{\link{validate}}, \code{\link{probability}}, \code{\link[ranger]{ranger}}}
+\seealso{\code{\link{validate}}, \code{\link{probability}}, \code{\link[ranger]{ranger}}, \code{\link[glmnet]{glmnet}}}
 \examples{
 data(barmstein, package = "vegsoup")
 vp <- vegsoup::VegsoupPartition(barmstein, method = "external",
@@ -90,4 +120,9 @@ vegsoup::sites(forest)
 dim(forest[1:3, ])
 validate(forest)$confusion
 validate(forest, method = "cv", folds = 3, seed = 42)$accuracy
+
+# Penalized regression
+vegsoup::decostand(vp) <- "hellinger"
+model <- VegsoupForest(vp, method = "glmnet", folds = 3, seed = 42)
+validate(model)$accuracy
 }

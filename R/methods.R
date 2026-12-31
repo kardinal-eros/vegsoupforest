@@ -53,6 +53,13 @@ probability <- function(object, newdata = NULL,
   if (any(unknown))
     warning("No prediction for plots without any training species: ",
             paste(rownames(x)[unknown], collapse = ", "), call. = FALSE)
+  if (object@method == "glmnet") {
+    .no_dots(...)
+    p <- .predict_glmnet(object@model, x, utils::tail(object@glmnet.args$lambda, 1),
+                         levels(object@predictions))
+    p[unknown, ] <- NA_real_
+    return(p)
+  }
   dots <- list(...)
   if (length(dots) && (is.null(names(dots)) || any(!names(dots) %in%
       c("num.threads", "verbose")) || anyDuplicated(names(dots))))
