@@ -8,7 +8,7 @@
 \alias{as.partition}
 \alias{diagnostic}
 \title{Predict and Inspect a VegsoupForest}
-\description{Access OOB results, predict new plots, or convert stored predictions
+\description{Access stored OOB or cross-validated results, predict new plots, or convert stored predictions
 back to a vegetation partition.}
 \usage{
 \method{predict}{VegsoupForest}(object, newdata = NULL,
@@ -38,11 +38,11 @@ and \code{"error"} for a matrix or data frame. Use \code{"zero"} for the latter 
 if absences are confirmed.
 Additional species columns are ignored.}
 \item{...}{For prediction on new data, \code{num.threads} and \code{verbose} are
-passed to \code{predict.ranger}. For \code{diagnostic}, arguments are passed to
+passed to \code{predict.ranger}, no arguments are allowed for \code{method = "glmnet"}. For \code{diagnostic}, arguments are passed to
 \code{validate}. Other accessors reject additional arguments.}
 }
 \details{Without new data, \code{predict}, \code{predictions} and \code{probability}
-return stored OOB results. Supplying the training data explicitly instead returns
+return stored OOB results, or those of held-out plots for \code{method = "glmnet"}. Supplying the training data explicitly instead returns
 fitted predictions using all trees, which must not be used as a validation score.
 The ordinary \code{stats::predict} generic remains available for other models.
 

@@ -1,3 +1,14 @@
+# vegsoupForest 0.2.0
+
+- `VegsoupForest(method = "glmnet")` fits a penalized multinomial regression with
+  package `glmnet` as an alternative to random forests. Stored predictions are
+  those of a cross-validation, which also selects the penalty. Whole data sets or
+  other blocks can be held out with `foldid`.
+- `validate(missing.class = "omit")` skips plots of classes that are missing in the
+  training data of a fold, e.g. syntaxa of a single data set, and reports them as
+  `skipped`. The default is still an error.
+- Fitted objects have additional slots and must be created again.
+
 # vegsoupForest 0.1.3
 
 - Use the names of partitions as class labels, e.g. names of syntaxa, in

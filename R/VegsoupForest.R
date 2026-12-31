@@ -3,7 +3,8 @@ setClass("VegsoupForest", contains = "Vegsoup",
   slots = c(
     model = "ANY", reference = "VegsoupPartition", predictions = "factor",
     probabilities = "matrix", importance = "data.frame", call = "call",
-    representation = "character", predictors = "matrix", ranger.args = "list"
+    representation = "character", predictors = "matrix", ranger.args = "list",
+    method = "character", glmnet.args = "list", foldid = "character"
   ),
   validity = function(object) {
     if (!base::identical(methods::as(object, "Vegsoup"),
@@ -16,10 +17,14 @@ setClass("VegsoupForest", contains = "Vegsoup",
 
 VegsoupForest <- function(x, representation = c("numeric", "presence.absence"),
                          num.trees = 500, mtry = NULL, min.node.size = 1,
-                         importance = "permutation", seed = NULL, ...) {
+                         importance = "permutation", seed = NULL,
+                         method = c("ranger", "glmnet"), ...) {
   if (!methods::is(x, "VegsoupPartition"))
     stop("x must be a VegsoupPartition", call. = FALSE)
   representation <- match.arg(representation)
+  method <- match.arg(method)
+  if (method == "glmnet" && !(missing(num.trees) && missing(mtry) && missing(min.node.size)))
+    stop("num.trees, mtry and min.node.size apply only to method = 'ranger'", call. = FALSE)
   .check_seed(seed)
   predictors <- .species_matrix(x, representation)
   response <- .reference_classes(x)
@@ -40,6 +45,14 @@ VegsoupForest <- function(x, representation = c("numeric", "presence.absence"),
               "they do not refit preprocessing within training samples.", call. = FALSE)
   }
   dots <- list(...)
+  if (method == "glmnet") {
+    fit <- .glmnet_object(predictors, response, dots, importance, seed)
+    return(new("VegsoupForest", methods::as(x, "Vegsoup"),
+        model = fit$model, reference = x, predictions = .classes(fit$probabilities),
+        probabilities = fit$probabilities, importance = fit$importance, call = match.call(),
+        representation = representation, predictors = predictors, ranger.args = list(),
+        method = method, glmnet.args = fit$args, foldid = fit$foldid))
+  }
   .check_ranger_args(dots)
   args <- c(list(num.trees = num.trees, mtry = mtry, min.node.size = min.node.size,
                  importance = importance, seed = seed, probability = TRUE,
@@ -62,7 +75,8 @@ VegsoupForest <- function(x, representation = c("numeric", "presence.absence"),
   new("VegsoupForest", methods::as(x, "Vegsoup"),
       model = model, reference = x, predictions = predicted,
       probabilities = probabilities, importance = imp, call = match.call(),
-      representation = representation, predictors = predictors, ranger.args = args)
+      representation = representation, predictors = predictors, ranger.args = args,
+      method = method, glmnet.args = list(), foldid = character())
 }
 
 setMethod("show", "VegsoupForest", function(object) {
@@ -72,6 +86,13 @@ setMethod("show", "VegsoupForest", function(object) {
   cat("  classes:", nlevels(object@predictions), "\n")
   cat("  predictors:", ncol(object@predictors), "\n")
   cat("  representation:", object@representation, "\n")
-  cat("  trees:", object@model$num.trees, "\n")
-  cat("  stored predictions: out-of-bag (OOB)\n")
+  if (object@method == "glmnet") {
+    cat("  method: penalized multinomial regression (glmnet)\n")
+    cat("  alpha:", object@glmnet.args$alpha, "\n")
+    cat("  lambda:", signif(utils::tail(object@glmnet.args$lambda, 1), 3), "\n")
+    cat("  stored predictions: cross-validation,", length(unique(object@foldid)), "folds\n")
+  } else {
+    cat("  trees:", object@model$num.trees, "\n")
+    cat("  stored predictions: out-of-bag (OOB)\n")
+  }
 })
